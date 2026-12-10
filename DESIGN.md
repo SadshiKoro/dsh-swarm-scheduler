@@ -141,7 +141,7 @@ knows about everything else.**
 
 | Layer | File(s) | Responsibility | Dependency rule |
 |---|---|---|---|
-| **Pure core** | `src/core/` | Six-state machine, task records and the derived views, readiness computation, the atomic claim lock, scope arithmetic, routing/gate refusals, retry and reaping rules | **Node built-ins only.** No `@deepseek-ai/*` import anywhere. This is what makes the scheduler testable in a plain `node --test` process with no host, no temp service, and no Cordis context |
+| **Pure core** | `src/core/` | Seven-state machine, task records and the derived views, readiness computation, the atomic claim lock, scope arithmetic, routing/gate refusals, retry and reaping rules | **Node built-ins only.** No `@deepseek-ai/*` import anywhere. This is what makes the scheduler testable in a plain `node --test` process with no host, no temp service, and no Cordis context |
 | **Host adapter** | `src/tools-file.ts`, `src/index.ts` | Exposes the core as **14 `swarm_*` tools**, wires `ctx.fs` for storage, and registers the dispatch protocol as a `ctx.systemPrompt` section (order 590) | The only modules that know Cordis exists |
 | **Storage** | `.dsh-tasks/<task_id>.json` + `<task_id>.log` + `.lock-<task_id>` + `inbox/<worker_id>.json` + `<tasksRoot>/workspaces/<task_id>` | Durable task pool, per-task audit trail, per-claim lock, per-worker whisper inbox, and optional isolated worktrees | Plain files (and plain git checkouts). No database, no daemon, no in-memory state that can diverge from disk |
 

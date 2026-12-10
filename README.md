@@ -161,7 +161,7 @@ context — long messages are clipped at 500 characters and the worker is told t
 - **`needs_upgrade` escalation.** A task may record the `model` assigned to it. Two consecutive
   failures on a task that has a model set `needs_upgrade: true`; a success resets the streak but does
   **not** clear the flag. The flag is advisory: it tells the Lead the assignment should be replaced.
-  It never changes the six-state machine and it never swaps a model by itself.
+  It never changes the seven-state machine and it never swaps a model by itself.
 - **Whisper inbox.** `swarm_whisper` writes one short instruction (≤ 1000 chars) into
   `.dsh-tasks/inbox/<worker_id>.json`; the worker drains it with `swarm_inbox`, ideally every three
   steps and around each task. Delivery is durable — a whisper survives a busy, idle, or not-yet-spawned
@@ -179,9 +179,11 @@ context — long messages are clipped at 500 characters and the worker is told t
 
 ## Core Features
 
-- **Six-state lifecycle** — `pending → claimed → running → completed`, with `failed` (retryable) and
-  `blocked` (needs a human or re-plan). A task is ready only when every `blocked_by` entry is
-  `completed`; readiness is re-derived from disk on every query, so no bookkeeping can drift.
+- **Seven-state lifecycle** — `pending → claimed → running → completed`, with `failed` (retryable) and
+  `blocked` (needs a human or re-plan) as the six working states, plus `pending_review` (v1.6.0) for work
+  whose local gate was deliberately skipped and awaits one global check by the Lead. A task is ready only
+  when every `blocked_by` entry is `completed`; readiness is re-derived from disk on every query, so no
+  bookkeeping can drift.
 - **Event-driven self-healing** — an `agent/status` transition to `idle` schedules a debounced
   (2-second) background sweep that reaps abandoned work. A two-phase STALE grace window flags a
   silent worker first and only fails it after an additional half-window, so a long read never kills
@@ -264,7 +266,7 @@ context — long messages are clipped at 500 characters and the worker is told t
 - **Explicit non-feature: no model control** — the scheduler knows nothing about providers and has no
   code path that selects, swaps, or downgrades a model. `model` is a recorded assignment, `needs_upgrade`
   is a signal, and replacing either is an explicit Lead action. Model control belongs to the developer.
-- **Test coverage** — 203 automated tests, including a claim-lock stress suite of 400 concurrent
+- **Test coverage** — 237 automated tests, including a claim-lock stress suite of 400 concurrent
   claims (10 workers × 2 cases × 20 rounds) that produced zero double-claims, a cross-process
   case where two real OS processes race one lock file, six real-git worktree cases covering
   create/merge/conflict/remove, and the v1.5.0 comment-audit cases (diff, JSDoc exemption, untracked
@@ -437,7 +439,7 @@ about everything else.
   It takes a filesystem slice as a parameter rather than reaching for a Cordis context, which is what
   makes it testable in a plain `node --test` process with no host and no temporary host state.
 - **`src/tools-file.ts`** — the host adapter and the only module that knows about Cordis. It
-  registers the fourteen tools and translates between tool arguments and core calls.
+  registers the fifteen tools and translates between tool arguments and core calls.
 - **Storage** — a plain file pool at `.dsh-tasks/<task_id>.json`, guarded by an atomic lock per task.
   Per-worker whispers live in `.dsh-tasks/inbox/<worker_id>.json`, and isolated checkouts under
   `<tasksRoot>/.dsh-tasks/workspaces/`. There is no database, no daemon, and no in-memory state that can diverge
